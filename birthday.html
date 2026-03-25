@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<title>生日快乐 🎂</title>
+
+<style>
+body {
+    margin: 0;
+    overflow: hidden;
+    background: radial-gradient(circle, #0a0a1a, #000);
+    font-family: Arial;
+}
+
+canvas {
+    display: block;
+}
+</style>
+</head>
+
+<body>
+<canvas id="canvas"></canvas>
+
+<script>
+const canvas = document.getElementById("canvas");
+const ctx = canvas.getContext("2d");
+
+canvas.width = window.innerWidth;
+canvas.height = window.innerHeight;
+
+let particles = [];
+let textPoints = [];
+let phase = "explode"; // explode -> gather
+
+/* 🎯 生成文字轮廓 */
+function createTextPoints(text) {
+    const temp = document.createElement("canvas");
+    const tctx = temp.getContext("2d");
+
+    temp.width = canvas.width;
+    temp.height = canvas.height;
+
+    tctx.fillStyle = "white";
+    tctx.font = "bold 100px Arial";
+    tctx.textAlign = "center";
+
+    tctx.fillText(text, canvas.width / 2, canvas.height / 2);
+
+    const data = tctx.getImageData(0, 0, canvas.width, canvas.height).data;
+
+    for (let y = 0; y < canvas.height; y += 6) {
+        for (let x = 0; x < canvas.width; x += 6) {
+            let i = (y * canvas.width + x) * 4;
+            if (data[i + 3] > 128) {
+                textPoints.push({ x, y });
+            }
+        }
+    }
+}
+
+/* 💥 初始爆炸粒子 */
+function createExplosion() {
+    for (let i = 0; i < textPoints.length; i++) {
+        let angle = Math.random() * Math.PI * 2;
+        let speed = Math.random() * 8;
+
+        particles.push({
+            x: canvas.width / 2,
+            y: canvas.height / 2,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed,
+            targetX: textPoints[i].x,
+            targetY: textPoints[i].y,
+            color: "hsl(" + Math.random() * 360 + ",100%,60%)"
+        });
+    }
+}
+
+/* 🔄 更新粒子 */
+function update() {
+    particles.forEach(p => {
+        if (phase === "explode") {
+            p.x += p.vx;
+            p.y += p.vy;
+            p.vx *= 0.98;
+            p.vy *= 0.98;
+        } else {
+            p.x += (p.targetX - p.x) * 0.05;
+            p.y += (p.targetY - p.y) * 0.05;
+        }
+    });
+}
+
+/* 🎨 绘制 */
+function draw() {
+    ctx.fillStyle = "rgba(0,0,0,0.2)";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    particles.forEach(p => {
+        ctx.fillStyle = p.color;
+        ctx.fillRect(p.x, p.y, 2, 2);
+    });
+}
+
+/* 🎆 烟花爆炸触发文字 */
+function fireworkText() {
+    let x = Math.random() * canvas.width;
+    let y = Math.random() * canvas.height / 2;
+
+    for (let i = 0; i < 80; i++) {
+        particles.push({
+            x,
+            y,
+            vx: (Math.random() - 0.5) * 10,
+            vy: (Math.random() - 0.5) * 10,
+            color: "hsl(" + Math.random() * 360 + ",100%,60%)"
+        });
+    }
+}
+
+/* 🎬 动画循环 */
+function animate() {
+    update();
+    draw();
+    requestAnimationFrame(animate);
+}
+
+/* 🚀 启动流程 */
+function start() {
+    createTextPoints("大伟大大伟生日快乐");
+    createExplosion();
+
+    // 2秒后开始聚合
+    setTimeout(() => {
+        phase = "gather";
+    }, 2000);
+
+    // 持续烟花
+    setInterval(fireworkText, 600);
+}
+
+start();
+animate();
+</script>
+
+</body>
+</html>
